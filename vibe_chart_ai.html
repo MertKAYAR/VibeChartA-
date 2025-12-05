@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataPrism | Intelligent Analysis Engine</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2563eb',
+                        'brand-light': '#eff6ff',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Merriweather', 'serif'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300&display=swap"
+        rel="stylesheet">
+
+    <style>
+        body {
+            /* Mavi Arka Plan */
+            background-color: #1e3a8a;
+            background-image: radial-gradient(#60a5fa 1px, transparent 1px), radial-gradient(#3b82f6 1px, transparent 1px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            background-attachment: fixed;
+        }
+
+        h1,
+        h2,
+        h3 {
+            font-family: 'Merriweather', serif;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border-radius: 16px;
+        }
+
+        .upload-box {
+            border: 2px dashed #cbd5e1;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-box:hover {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+            height: 280px;
+        }
+
+        .main-chart-wrapper {
+            position: relative;
+            width: 100%;
+            height: 450px;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.8s ease-out forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen w-full overflow-x-hidden">
+
+    <div class="max-w-7xl mx-auto px-4 py-12 flex flex-col items-center">
+
+        <!-- Header -->
+        <header class="text-center mb-12 fade-in" style="animation-delay: 0.1s;">
+            <div class="inline-flex items-center justify-center p-3 bg-white rounded-full shadow-sm mb-4">
+                <svg class="w-8 h-8 text-brand-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 16v-4"></path>
+                    <path d="M12 8h.01"></path>
+                </svg>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-bold text-white mb-3 tracking-tight">DataPrism</h1>
+            <p class="text-blue-100 text-lg max-w-2xl mx-auto font-light">
+                Intelligent visual analysis engine. Upload your data and a reference style to generate context-aware
+                visualizations.
+            </p>
+        </header>
+
+        <!-- Input Section -->
+        <div class="w-full max-w-4xl grid md:grid-cols-2 gap-6 mb-12 fade-in" style="animation-delay: 0.2s;">
+
+            <!-- CSV Input -->
+            <div class="glass-card p-6 flex flex-col items-center text-center">
+                <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                        </path>
+                    </svg>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800 mb-1">1. Dataset</h3>
+                <p class="text-xs text-slate-400 mb-4">Upload your .CSV file</p>
+
+                <label class="upload-box w-full p-6 rounded-xl flex flex-col items-center justify-center group">
+                    <input type="file" id="csvInput" accept=".csv" class="hidden" />
+                    <span
+                        class="text-sm text-slate-500 font-medium group-hover:text-brand-blue transition-colors">Choose
+                        File</span>
+                    <span id="csvFileName" class="text-xs text-slate-400 mt-1">No file selected</span>
+                </label>
+            </div>
+
+            <!-- Image Input -->
+            <div class="glass-card p-6 flex flex-col items-center text-center">
+                <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800 mb-1">2. Reference Visual</h3>
+                <p class="text-xs text-slate-400 mb-4">Upload a chart image to mimic</p>
+
+                <label
+                    class="upload-box w-full p-6 rounded-xl flex flex-col items-center justify-center group relative overflow-hidden">
+                    <input type="file" id="imageInput" accept="image/*" class="hidden" />
+                    <span
+                        class="text-sm text-slate-500 font-medium group-hover:text-brand-blue transition-colors z-10">Choose
+                        Image</span>
+                    <span id="imgFileName" class="text-xs text-slate-400 mt-1 z-10">No file selected</span>
+                    <img id="imgPreview" class="absolute inset-0 w-full h-full object-cover opacity-20 hidden" />
+                </label>
+            </div>
+        </div>
+
+        <!-- Start Indicator (Hidden until active) -->
+        <div id="loadingState" class="hidden text-center py-12 fade-in">
+            <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-brand-blue mx-auto mb-4"></div>
+            <p class="text-sm text-slate-500 font-mono tracking-wide">Processing Data & Analyzing Pixels...</p>
+        </div>
+
+        <!-- Main Dashboard -->
+        <div id="dashboard" class="w-full max-w-7xl hidden space-y-12 pb-24">
+
+            <!-- Primary Match -->
+            <section id="matchSection" class="fade-in">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white">Primary Analysis Result</h2>
+                        <p class="text-blue-100 text-sm">Best match based on your reference visual.</p>
+                    </div>
+                    <span id="matchBadge"
+                        class="bg-white text-brand-blue px-4 py-2 rounded-full text-xs font-bold font-mono tracking-wider shadow-sm">
+                        DETECTING...
+                    </span>
+                </div>
+
+                <div class="glass-card p-8">
+                    <div class="main-chart-wrapper">
+                        <canvas id="mainChart"></canvas>
+                    </div>
+                    <div id="mainChartCaption"
+                        class="mt-6 text-sm text-slate-500 text-center font-mono border-t border-slate-100 pt-4"></div>
+                </div>
+            </section>
+
+            <!-- Gallery Grid -->
+            <section id="gallerySection" class="fade-in">
+                <div class="flex items-baseline justify-between mb-8">
+                    <h2 class="text-2xl font-bold text-white">Exploratory Gallery</h2>
+                    <span class="text-xs text-blue-200 font-mono">9 VARIATIONS GENERATED</span>
+                </div>
+
+                <div id="galleryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Cards injected here -->
+                </div>
+            </section>
+
+        </div>
+
+        <!-- Initial Empty State -->
+        <div id="emptyState" class="text-center py-20 opacity-60 select-none fade-in" style="animation-delay: 0.3s;">
+            <div class="text-6xl text-white mb-4 font-serif italic">Ready to Analyze</div>
+            <p class="text-blue-200">Upload your files to begin the transformation.</p>
+        </div>
+
+    </div>
+
+    <!-- Hidden Worker Canvas -->
+    <canvas id="workerCanvas" class="hidden"></canvas>
+
+    <!-- Logic Core -->
+    <script>
+        // --- 0. CONFIG & STATE ---
+        const State = {
+            csvData: [],
+            meta: {
+                numCols: [],
+                catCols: []
+            },
+            detectedType: null,
+            chartInstances: []
+        };
+
+        const UI = {
+            csvInput: document.getElementById('csvInput'),
+            csvName: document.getElementById('csvFileName'),
+            imgInput: document.getElementById('imageInput'),
+            imgName: document.getElementById('imgFileName'),
+            imgPreview: document.getElementById('imgPreview'),
+            loading: document.getElementById('loadingState'),
+            empty: document.getElementById('emptyState'),
+            dashboard: document.getElementById('dashboard'),
+            matchBadge: document.getElementById('matchBadge'),
+            matchSection: document.getElementById('matchSection'),
+            galleryGrid: document.getElementById('galleryGrid'),
+            mainCaption: document.getElementById('mainChartCaption')
+        };
+
+        // --- 1. DATA ANALYSIS ---
+        const processCSV = (file) => {
+            return new Promise((resolve, reject) => {
+                UI.csvName.textContent = file.name;
+                Papa.parse(file, {
+                    header: true,
+                    dynamicTyping: true,
+                    skipEmptyLines: true,
+                    complete: (results) => {
+                        if (results.data.length < 2) {
+                            alert("Error: CSV too empty.");
+                            reject();
+                            return;
+                        }
+                        State.csvData = results.data;
+                        analyzeMetadata(results.data);
+                        resolve();
+                    },
+                    error: (err) => {
+                        alert("CSV Parse Error: " + err.message);
+                        reject();
+                    }
+                });
+            });
+        };
+
+        const analyzeMetadata = (data) => {
+            const keys = Object.keys(data[0]);
+            const numCols = [];
+            const catCols = [];
+
+            keys.forEach(key => {
+                const samples = data.slice(0, 50).map(r => r[key]).filter(v => v !== null && v !== undefined);
+                if (samples.length === 0) return;
+
+                const isNumber = samples.every(s => typeof s === 'number');
+                const distinctCount = new Set(samples).size;
+
+                if (isNumber && distinctCount > 5) {
+                    numCols.push(key);
+                } else {
+                    catCols.push(key);
+                }
+            });
+
+            State.meta.numCols = numCols;
+            State.meta.catCols = catCols;
+            console.log("Metadata:", State.meta);
+        };
+
+        // --- 2. VISUAL ANALYSIS ---
+        const analyzeImage = (file) => {
+            return new Promise((resolve) => {
+                UI.imgName.textContent = file.name;
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.getElementById('workerCanvas');
+                    const ctx = canvas.getContext('2d');
+                    canvas.width = 100;
+                    canvas.height = 100;
+                    ctx.drawImage(img, 0, 0, 100, 100);
+
+                    const frame = ctx.getImageData(0, 0, 100, 100);
+                    const pixels = frame.data;
+
+                    let centerActivity = 0;
+                    let cornerActivity = 0;
+                    const hasColor = (r, g, b, a) => (r < 240 || g < 240 || b < 240) && a > 20;
+
+                    // Center 20x20
+                    for (let y = 40; y < 60; y++) {
+                        for (let x = 40; x < 60; x++) {
+                            const i = (y * 100 + x) * 4;
+                            if (hasColor(pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3])) centerActivity++;
+                        }
+                    }
+
+                    // Corners (TopLeft 10x10)
+                    for (let y = 0; y < 10; y++) {
+                        for (let x = 0; x < 10; x++) {
+                            const i = (y * 100 + x) * 4;
+                            if (hasColor(pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3])) cornerActivity++;
+                        }
+                    }
+
+                    let verticalScore = 0;
+                    for (let y = 10; y < 90; y++) {
+                        for (let x = 10; x < 90; x++) {
+                            const i = (y * 100 + x) * 4;
+                            const below = ((y + 1) * 100 + x) * 4;
+                            const rDif = Math.abs(pixels[i] - pixels[below]);
+                            if (rDif < 10 && hasColor(pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3])) verticalScore++;
+                        }
+                    }
+
+                    let type = 'bar';
+                    if (centerActivity > 300 && cornerActivity < 50) type = 'pie';
+                    else if (verticalScore > 2000) type = 'bar';
+                    else if (centerActivity < 100) type = 'scatter';
+                    else type = 'line';
+
+                    resolve(type);
+                };
+                img.src = URL.createObjectURL(file);
+                UI.imgPreview.src = img.src;
+                UI.imgPreview.classList.remove('hidden');
+            });
+        };
+
+        // --- 3. CHART DATA GENERATION ---
+        const getDataForChart = (type) => {
+            const { numCols, catCols } = State.meta;
+            const data = State.csvData;
+            const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+            if (type === 'scatter' || type === 'bubble') {
+                if (numCols.length < 2) return null;
+                const xCol = rand(numCols);
+                let yCol = rand(numCols);
+                while (yCol === xCol && numCols.length > 1) yCol = rand(numCols);
+                const rCol = (type === 'bubble' && numCols.length > 2) ? rand(numCols) : null;
+
+                const points = data.slice(0, 100).map(row => ({
+                    x: row[xCol],
+                    y: row[yCol],
+                    r: rCol ? (row[rCol] / 10) : 5
+                }));
+
+                return {
+                    config: {
+                        datasets: [{
+                            label: `${xCol} vs ${yCol}`,
+                            data: points,
+                            backgroundColor: 'rgba(37, 99, 235, 0.6)'
+                        }]
+                    },
+                    caption: `Correlation between ${xCol} and ${yCol}`
+                };
+            }
+
+            if (['pie', 'doughnut', 'polarArea'].includes(type)) {
+                if (catCols.length === 0) return null;
+                const cat = rand(catCols);
+                const counts = {};
+                data.forEach(r => {
+                    const c = r[cat];
+                    counts[c] = (counts[c] || 0) + 1;
+                });
+                const labels = Object.keys(counts).slice(0, 8);
+                const values = labels.map(k => counts[k]);
+
+                return {
+                    config: {
+                        labels: labels,
+                        datasets: [{
+                            data: values,
+                            backgroundColor: generatePalette(labels.length)
+                        }]
+                    },
+                    caption: `Distribution of ${cat}`
+                };
+            }
+
+            if (['bar', 'line', 'radar'].includes(type)) {
+                if (catCols.length === 0 || numCols.length === 0) return null;
+                const cat = rand(catCols);
+                const num = rand(numCols);
+                const sums = {};
+                const counts = {};
+                data.forEach(r => {
+                    const c = r[cat];
+                    const n = r[num];
+                    if (n !== null) {
+                        if (!sums[c]) { sums[c] = 0; counts[c] = 0; }
+                        sums[c] += n;
+                        counts[c]++;
+                    }
+                });
+                const labels = Object.keys(sums).slice(0, 10);
+                const values = labels.map(k => sums[k] / counts[k]);
+
+                return {
+                    config: {
+                        labels: labels,
+                        datasets: [{
+                            label: `Average ${num}`,
+                            data: values,
+                            backgroundColor: type === 'line' ? 'transparent' : 'rgba(37, 99, 235, 0.5)',
+                            borderColor: '#2563eb',
+                            borderWidth: 2,
+                            fill: type === 'radar'
+                        }]
+                    },
+                    caption: `Avg ${num} by ${cat}`
+                };
+            }
+            return null;
+        };
+
+        const generatePalette = (n) => {
+            const colors = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#6366f1', '#14b8a6'];
+            return Array.from({ length: n }, (_, i) => colors[i % colors.length]);
+        };
+
+        const renderChart = (ctx, type, dataConfig) => {
+            return new Chart(ctx, {
+                type: type,
+                data: dataConfig.config,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { family: 'Inter' } } },
+                        title: { display: false }
+                    },
+                    scales: (type === 'pie' || type === 'doughnut' || type === 'radar' || type === 'polarArea') ? {} : {
+                        x: { grid: { display: false } },
+                        y: { grid: { color: '#f1f5f9' } }
+                    }
+                }
+            });
+        };
+
+        // --- 4. ENGINE START ---
+        const startEngine = async () => {
+            const csvFile = UI.csvInput.files[0];
+            const imgFile = UI.imgInput.files[0];
+
+            if (!csvFile || !imgFile) return;
+
+            UI.empty.classList.add('hidden');
+            UI.loading.classList.remove('hidden');
+            UI.dashboard.classList.add('hidden');
+
+            try {
+                await processCSV(csvFile);
+
+                const detectedType = await analyzeImage(imgFile);
+                State.detectedType = detectedType;
+                UI.matchBadge.textContent = detectedType.toUpperCase();
+
+                // Main Render
+                const mainData = getDataForChart(detectedType);
+                if (mainData) {
+                    const ctx = document.getElementById('mainChart').getContext('2d');
+                    if (State.mainInstance) State.mainInstance.destroy();
+                    State.mainInstance = renderChart(ctx, detectedType, mainData);
+                    State.chartInstances.push(State.mainInstance);
+                    UI.mainCaption.textContent = mainData.caption;
+                } else {
+                    UI.mainCaption.textContent = "Data unsuitable for detected chart type.";
+                }
+
+                // Gallery Render
+                UI.galleryGrid.innerHTML = '';
+                const allTypes = ['bar', 'line', 'pie', 'doughnut', 'polarArea', 'radar', 'scatter', 'bubble', 'bar'];
+                const variations = allTypes.filter(t => t !== detectedType).sort(() => 0.5 - Math.random()).slice(0, 9);
+
+                variations.forEach((vType, index) => {
+                    const vData = getDataForChart(vType);
+                    if (!vData) return;
+
+                    const card = document.createElement('div');
+                    card.className = "glass-card p-5 flex flex-col hover:shadow-lg transition-all duration-300";
+                    card.innerHTML = `
+                         <div class="flex justify-between items-center mb-3">
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">${vType}</span>
+                         </div>
+                         <div class="chart-wrapper flex-1">
+                             <canvas id="galleryCanvas_${index}"></canvas>
+                         </div>
+                         <div class="mt-4 text-[10px] text-slate-400 font-mono text-center truncate border-t border-slate-100 pt-2">${vData.caption}</div>
+                     `;
+                    UI.galleryGrid.appendChild(card);
+
+                    const ctx = document.getElementById(`galleryCanvas_${index}`).getContext('2d');
+                    const actualType = (vType === 'bar' && index > 4) ? 'bar' : vType;
+                    const config = vData;
+                    if (actualType === 'bar' && index > 4) config.config.indexAxis = 'y'; // horizontal
+
+                    State.chartInstances.push(renderChart(ctx, actualType, config));
+                });
+
+                // Show Dashboard
+                setTimeout(() => {
+                    UI.loading.classList.add('hidden');
+                    UI.dashboard.classList.remove('hidden');
+                    UI.dashboard.classList.add('fade-in');
+                }, 800); // Artificial delay for effect
+
+            } catch (e) {
+                console.error(e);
+                alert("Critical Error: " + e.message);
+                UI.loading.classList.add('hidden');
+            }
+        };
+
+        UI.csvInput.addEventListener('change', startEngine);
+        UI.imgInput.addEventListener('change', startEngine);
+
+    </script>
+</body>
+
+</html>
